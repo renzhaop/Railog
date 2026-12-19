@@ -164,6 +164,35 @@ jobs:
           compression-level: 0
           if-no-files-found: error
           retention-days: 3
+          
+   build-windows:
+    name: Windows
+    needs: prepare
+    if: needs.prepare.outputs.changed == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Build Windows
+        working-directory: app
+        shell: pwsh
+        run: flutter config --enable-windows-desktop; flutter build windows --release
+      - name: Package Windows
+        shell: pwsh
+        run: Compress-Archive -Path app\build\windows\x64\runner\Release\* -DestinationPath "raillog-${{ needs.prepare.outputs.tag }}-windows-x64.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: '*.zip'
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 3
+
 
   
   # 后端与官网的构建放在云端，产物作为 artifact 交给自建 runner：
